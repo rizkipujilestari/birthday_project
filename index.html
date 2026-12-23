@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>A Little Gift</title>
+  <!-- Google Fonts untuk gaya surat & caption polaroid -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;1,500;1,600&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & ReactDOM CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <!-- Babel untuk membaca JSX di browser -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    .font-serif-title { font-family: 'Playfair Display', serif; }
+    .font-handwriting { font-family: 'Caveat', cursive; }
+
+    /* Latar malam berbintang untuk halaman surat */
+    .night-sky {
+      background:
+        radial-gradient(circle at 20% 25%, rgba(255, 255, 255, 0.7) 1px, transparent 1.5px),
+        radial-gradient(circle at 80% 15%, rgba(255, 255, 255, 0.5) 1px, transparent 1.5px),
+        radial-gradient(circle at 12% 70%, rgba(255, 255, 255, 0.6) 1px, transparent 1.5px),
+        radial-gradient(circle at 88% 65%, rgba(255, 255, 255, 0.5) 1px, transparent 1.5px),
+        radial-gradient(circle at 60% 85%, rgba(255, 255, 255, 0.4) 1px, transparent 1.5px),
+        radial-gradient(circle at 45% 10%, rgba(255, 255, 255, 0.5) 1px, transparent 1.5px),
+        radial-gradient(circle at 50% 45%, #3b1e3a 0%, #241835 45%, #12101f 100%);
+    }
+
+    /* Kertas bergaris seperti di contoh */
+    .lined-paper {
+      background-color: #fbf7ef;
+      background-image:
+        linear-gradient(to right, transparent 34px, rgba(215, 160, 160, 0.35) 34px, rgba(215, 160, 160, 0.35) 35px, transparent 35px),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 31px,
+          rgba(195, 175, 155, 0.38) 31px,
+          rgba(195, 175, 155, 0.38) 32px
+        );
+      line-height: 32px;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 overflow-x-hidden">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useRef } = React;
+
+    function BirthdayCapsule() {
+      const [step, setStep] = useState(1);
+      const [passcode, setPasscode] = useState("");
+      const [quiz1, setQuiz1] = useState("");
+      const [quiz2, setQuiz2] = useState("");
+      const [error, setError] = useState("");
+      const [runPos, setRunPos] = useState({ x: 0, y: 0 });
+      const [isMuted, setIsMuted] = useState(false);
+
+      const audioRef = useRef(null);
+
+      const handleNumpad = (num) => {
+        setError("");
+        if (passcode.length < 6) {
+          const next = passcode + num;
+          setPasscode(next);
+          if (next.length === 6) {
+            if (next === "180197") {
+              setTimeout(() => setStep(3), 250);
+            } else {
+              setError("Passcode salah! Coba lagi ya.");
+              setTimeout(() => setPasscode(""), 500);
+            }
+          }
+        }
+      };
+
+      const handleQuiz1 = (e) => {
+        e.preventDefault();
+        if (quiz1.trim().toLowerCase() === "roti") {
+          setError("");
+          setStep(4);
+        } else {
+          setError("Kurang tepat! Coba ingat lagi nama majikannya.");
+        }
+      };
+
+      const handleQuiz2 = (e) => {
+        e.preventDefault();
+        const ans = quiz2.trim().toLowerCase();
+        if (ans === "anak ayam" || ans === "ayam") {
+          setError("");
+          setStep(6);
+        } else {
+          setError("Bukan itu~ Clue: hewan berbulu yang suka berkokok.");
+        }
+      };
+
+      const moveButton = () => {
+        const x = Math.floor(Math.random() * 140) - 70;
+        const y = Math.floor(Math.random() * 100) - 50;
+        setRunPos({ x, y });
+      };
+
+      const openLetter = () => {
+        setStep(7);
+        if (audioRef.current) {
+          audioRef.current.volume = 0.4;
+          audioRef.current.muted = isMuted;
+          audioRef.current.play().catch((err) => console.log("Autoplay blocked:", err));
+        }
+      };
+
+      const toggleMute = () => {
+        const nextMuted = !isMuted;
+        setIsMuted(nextMuted);
+        if (audioRef.current) {
+          audioRef.current.muted = nextMuted;
+          // Jika sebelumnya belum sempat jalan dan user klik unmute di Step 7
+          if (!nextMuted && step === 7 && audioRef.current.paused) {
+            audioRef.current.play().catch(() => {});
+          }
+        }
+      };
+
+      const resetAll = () => {
+        if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current.currentTime = 0;
+        }
+        setPasscode("");
+        setQuiz1("");
+        setQuiz2("");
+        setRunPos({ x: 0, y: 0 });
+        setError("");
+        setStep(1);
+      };
+
+      return (
+        <div
+          className={`relative min-h-[100dvh] flex items-center justify-center p-4 font-sans transition-colors duration-700 ${
+            step === 7 ? "night-sky text-slate-50" : "bg-slate-900 text-slate-50"
+          }`}
+        >
+          {/* Audio Latar */}
+          <audio ref={audioRef} src="birthday.mp3" loop preload="auto" />
+
+          {/* Tombol Mute / Unmute di Pojok Kanan Atas */}
+          <button
+            onClick={toggleMute}
+            aria-label={isMuted ? "Unmute musik" : "Mute musik"}
+            className="fixed top-4 right-4 z-50 w-11 h-11 rounded-full bg-slate-800/80 hover:bg-slate-700 border border-slate-600/80 text-lg flex items-center justify-center shadow-lg backdrop-blur-sm active:scale-95 transition"
+          >
+            {isMuted ? "🔇" : "🔊"}
+          </button>
+
+          {/* STEP 1–6: Kartu Gelap Interaktif */}
+          {step !== 7 && (
+            <div className="w-full max-w-sm bg-slate-800 rounded-3xl p-6 text-center shadow-2xl border border-slate-700">
+              
+              {/* STEP 1: Buka Kado */}
+              {step === 1 && (
+                <div className="space-y-5 py-4">
+                  <div className="text-6xl animate-bounce">🎁</div>
+                  <h1 className="text-2xl font-bold">There's a gift for you!</h1>
+                  <p className="text-slate-400 text-sm">Ada kado kecil yang terkunci. Siap buat membukanya?</p>
+                  <button
+                    onClick={() => setStep(2)}
+                    className="w-full py-3 bg-sky-400 hover:bg-sky-300 text-slate-950 font-semibold rounded-2xl transition active:scale-95"
+                  >
+                    Buka Kado
+                  </button>
+                </div>
+              )}
+
+              {/* STEP 2: Passcode 180197 */}
+              {step === 2 && (
+                <div className="space-y-5">
+                  <h1 className="text-xl font-bold">Input Passcode 🔒</h1>
+                  <p className="text-slate-400 text-xs">Hint: Your Birthdate (format DDMMYY)</p>
+                  <div className="flex justify-center gap-3 my-4">
+                    {[...Array(6)].map((_, i) => (
+                      <div
+                        key={i}
+                        className={`w-3.5 h-3.5 rounded-full border-2 transition-all ${
+                          i < passcode.length ? "bg-sky-400 border-sky-400 scale-110" : "border-slate-500"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  {error && <p className="text-rose-400 text-xs">{error}</p>}
+                  <div className="grid grid-cols-3 gap-3 max-w-[240px] mx-auto">
+                    {["1","2","3","4","5","6","7","8","9"].map((num) => (
+                      <button
+                        key={num}
+                        onClick={() => handleNumpad(num)}
+                        className="h-14 rounded-2xl bg-slate-700 hover:bg-slate-600 text-lg font-semibold active:scale-95 transition"
+                      >
+                        {num}
+                      </button>
+                    ))}
+                    <div />
+                    <button
+                      onClick={() => handleNumpad("0")}
+                      className="h-14 rounded-2xl bg-slate-700 hover:bg-slate-600 text-lg font-semibold active:scale-95 transition"
+                    >
+                      0
+                    </button>
+                    <button
+                      onClick={() => setPasscode(passcode.slice(0, -1))}
+                      className="h-14 rounded-2xl bg-slate-700 hover:bg-slate-600 text-lg font-semibold active:scale-95 transition"
+                    >
+                      ⌫
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3: Quiz 1 */}
+              {step === 3 && (
+                <form onSubmit={handleQuiz1} className="space-y-4 py-2">
+                  <span className="text-xs uppercase tracking-widest text-sky-400 font-semibold">Quiz 1 / 2</span>
+                  <h2 className="text-lg font-bold">Nama majikan kamu dari makanan:</h2>
+                  <input
+                    type="text"
+                    value={quiz1}
+                    onChange={(e) => setQuiz1(e.target.value)}
+                    placeholder="Ketik jawaban..."
+                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-600 focus:border-sky-400 focus:outline-none text-center"
+                  />
+                  {error && <p className="text-rose-400 text-xs">{error}</p>}
+                  <button
+                    type="submit"
+                    className="w-full py-3 bg-sky-400 hover:bg-sky-300 text-slate-950 font-semibold rounded-2xl active:scale-95 transition"
+                  >
+                    Cek Jawaban
+                  </button>
+                </form>
+              )}
+
+              {/* STEP 4: Polaroid "You're right!" (Video Majikan Roti) */}
+              {step === 4 && (
+                <div className="space-y-5 py-1 flex flex-col items-center">
+                  <h1 className="text-2xl font-bold text-emerald-400">You're right! 🐱🎉</h1>
+
+                  <div className="relative bg-[#fbf7ef] p-3 pb-5 rounded-sm shadow-[0_18px_35px_rgba(0,0,0,0.45)] -rotate-2 max-w-[260px] w-full">
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-16 h-6 bg-pink-300/65 shadow-sm rounded-[2px] z-10"></div>
+
+                    {/* Video Polaroid (Otomatis jalan, tanpa suara, berulang) */}
+                    <video
+                      src="roti.mp4"
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      controls
+                      className="w-full aspect-square object-cover bg-slate-200 rounded-[2px]"
+                    />
+
+                    <p className="font-handwriting text-[#2b2623] text-2xl font-semibold mt-3 leading-tight">
+                      Cuking di warung, Roti ✨
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => setStep(5)}
+                    className="w-full py-3 bg-sky-400 hover:bg-sky-300 text-slate-950 font-semibold rounded-2xl active:scale-95 transition mt-2"
+                  >
+                    Lanjut ke Quiz 2
+                  </button>
+                </div>
+              )}
+
+              {/* STEP 5: Quiz 2 */}
+              {step === 5 && (
+                <form onSubmit={handleQuiz2} className="space-y-4 py-2">
+                  <span className="text-xs uppercase tracking-widest text-sky-400 font-semibold">Quiz 2 / 2</span>
+                  <h2 className="text-lg font-bold">Nama hewan yang kamu jadikan kado pernikahan teman:</h2>
+                  <input
+                    type="text"
+                    value={quiz2}
+                    onChange={(e) => setQuiz2(e.target.value)}
+                    placeholder="Ketik jawaban..."
+                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-600 focus:border-sky-400 focus:outline-none text-center"
+                  />
+                  {error && <p className="text-rose-400 text-xs">{error}</p>}
+                  <button
+                    type="submit"
+                    className="w-full py-3 bg-sky-400 hover:bg-sky-300 text-slate-950 font-semibold rounded-2xl active:scale-95 transition"
+                  >
+                    Buka Kunci!
+                  </button>
+                </form>
+              )}
+
+              {/* STEP 6: Kunci Terbuka + Polaroid GIF Anak Ayam + 2 Tombol Biasa */}
+              {step === 6 && (
+                <div className="space-y-5 py-1 flex flex-col items-center">
+                  <h1 className="text-xl font-bold text-emerald-400">Selamat, kunci berhasil terbuka! 🎉</h1>
+
+                  <div className="relative bg-[#fbf7ef] p-3 pb-5 rounded-sm shadow-[0_18px_35px_rgba(0,0,0,0.45)] rotate-2 max-w-[260px] w-full">
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-16 h-6 bg-pink-300/65 shadow-sm rounded-[2px] z-10"></div>
+
+                    <img
+                      src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcnBnMmhwcjB0b2p5MzlrZWpqNmsyb3V3MHg5cWM0MWd3YTBid29tYSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/teNIxdOwyPC3C/giphy.gif"
+                      alt="Anak ayam lucu"
+                      className="w-full aspect-square object-cover bg-slate-200 rounded-[2px]"
+                    />
+
+                    <p className="font-handwriting text-[#2b2623] text-2xl font-semibold mt-3 leading-tight">
+                      Kado pernikahan spesial 🐥
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-center gap-3 w-full pt-2">
+                    <button
+                      onClick={openLetter}
+                      className="flex-1 py-3 bg-sky-400 hover:bg-sky-300 text-slate-950 font-semibold rounded-2xl active:scale-95 transition"
+                    >
+                      Buka Pesan
+                    </button>
+                    <button
+                      onMouseEnter={moveButton}
+                      onPointerDown={moveButton}
+                      onClick={moveButton}
+                      style={{ transform: `translate(${runPos.x}px, ${runPos.y}px)` }}
+                      className="flex-1 py-3 bg-slate-600 hover:bg-slate-500 text-slate-100 font-semibold rounded-2xl transition-transform duration-200 ease-out"
+                    >
+                      Nanti saja
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* STEP 7: Halaman Surat */}
+          {step === 7 && (
+            <div className="w-full max-w-md flex flex-col items-center">
+              <p className="text-[11px] uppercase tracking-[0.28em] text-amber-200/90 font-semibold mb-1.5">
+                One Last Thing...
+              </p>
+              <h1 className="font-serif-title italic text-3xl sm:text-4xl text-white drop-shadow-md mb-2 relative z-10">
+                A letter for you
+              </h1>
+
+              <div className="w-full lined-paper rounded-xl shadow-[0_25px_60px_rgba(0,0,0,0.65)] pl-11 pr-6 pt-8 pb-7 text-left text-[#2b2623] max-h-[70dvh] overflow-y-auto">
+                <div className="font-handwriting text-[23px] sm:text-[25px] leading-[32px] space-y-5">
+                  <p>Bismillah.</p>
+                  <p>
+                    Selamat hari lahir ya, <span className="text-[#b03052]">Kang Iqbal</span>!
+                  </p>
+                  <p>
+                    Semoga berkah usia dan rezekinya, diberi kesehatan selalu, serta dimudahkan dalam setiap langkah dan rencananya, aamiin.
+                  </p>
+                  <p>
+                    Biiznillah bahagia selamanya bareng si Roti, Ibu, dan keluarga. Sesibuk apapun jangan lupa Ishoma (Istirahat, Sholat, Makan) hehe. Senang bisa jadi salah satu yang ikut merayakan hari baik Akang lewat halaman kecil ini.
+                  </p>
+                  <p className="pt-1">Barakallahu fii umrik ✨</p>
+                </div>
+
+                <div className="font-handwriting text-3xl text-[#b03052] text-right mt-6 font-bold">
+                  — Rizki Puji Lestari
+                </div>
+              </div>
+
+              <button
+                onClick={resetAll}
+                className="mt-5 text-xs text-slate-300/80 hover:text-white underline tracking-wide"
+              >
+                Ulangi dari awal
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<BirthdayCapsule />);
+  </script>
+</body>
+</html>
